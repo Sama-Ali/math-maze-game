@@ -4,7 +4,7 @@
 
 The student walks a girl through a garden maze to the finish line. Every question mark on the way opens a question, and a correct answer turns it into a star and opens the path.
 
-**▶ Play it:** (coming soon)
+**▶ Play it:** https://math-maze-game.vercel.app/
 
 ## Features💡
 
