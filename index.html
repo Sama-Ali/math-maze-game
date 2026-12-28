@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة المتاهة</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#47204a;--plum:#8a2c62;--pink:#ff5f8f;--rose:#ffb3cb;--gold:#ffc928;--green:#1fa36a;--red:#e2384d}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Tajawal',system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(circle at 12px 12px,rgba(255,255,255,.55) 3px,transparent 3.5px) 0 0/44px 44px,linear-gradient(180deg,#ffe3e6,#ffcfd3)}
+button{font-family:inherit}
+
+/* ---------- top bar ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:5;padding:1.6vh 2.4vw 0;display:flex;align-items:center;gap:1.4vw}
+.school{background:#fff;border-radius:99px;padding:.5vh 1.6vh;box-shadow:0 .5vh 1.4vh rgba(140,40,90,.18)}
+.school img{height:6vh;min-height:38px;display:block}
+.brand{font-family:'Lalezar',cursive;font-size:clamp(20px,3.6vh,38px);white-space:nowrap;color:var(--plum)}
+.prog{flex:1;display:flex;justify-content:center;align-items:center;gap:.5vh;min-width:0}
+.dot{flex:0 1 4.4vh;min-width:0;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff;font-weight:900;font-size:clamp(10px,1.9vh,18px);
+  box-shadow:inset 0 0 0 .3vh var(--rose);transition:transform .4s,background .4s}
+.dot.done{background:var(--gold);box-shadow:inset 0 0 0 .3vh #e0a200}
+.dot.now{background:var(--pink);color:#fff;box-shadow:0 0 0 .4vh #fff,0 0 0 .75vh var(--pink);transform:scale(1.16);margin-inline:.6vh}
+.icons{display:flex;gap:.8vh}
+.ibtn{display:grid;place-items:center;text-decoration:none;color:var(--ink);width:5.4vh;height:5.4vh;min-width:38px;min-height:38px;border-radius:1.4vh;border:0;cursor:pointer;
+  font-size:clamp(16px,2.4vh,24px);background:rgba(255,255,255,.85);box-shadow:0 .4vh 0 rgba(140,40,90,.22)}
+.ibtn:hover{background:#fff}
+:focus-visible{outline:3px solid #7c5cff;outline-offset:3px}
+
+/* ---------- maze ---------- */
+#game{position:fixed;inset:10.5vh 2vw 6.5vh;display:flex;opacity:0;pointer-events:none;transition:opacity .5s}
+#game.show{opacity:1;pointer-events:auto}
+#maze{flex:1;min-width:0;min-height:0;width:100%;height:100%;touch-action:none;cursor:pointer;filter:drop-shadow(0 1vh 1.6vh rgba(120,40,80,.2))}
+.st{transition:opacity .3s}
+.st .coin{transform-box:fill-box;transform-origin:center}
+/* العلامات البعيدة باهتة، والعلامة القادمة وردية كبيرة بحلقة نابضة وسهم */
+.st:not(.next):not(.done) .coin{opacity:.6;transform:scale(.74)}
+.coin .edge{fill:#a79bb5}.coin .base{fill:#cfc6da}.coin .rim{stroke:#e6e0ec}.coin text{fill:#6d5f7d}
+.next .coin .edge{fill:#b3265a}.next .coin .base{fill:var(--pink)}.next .coin .rim{stroke:#fff}.next .coin text{fill:#fff}
+.st.next .coin{animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1.08)}50%{transform:scale(1.24)}}
+.ring,.arrow{display:none;pointer-events:none}
+.next .ring,.next .arrow{display:block}
+.ring{fill:none;stroke:var(--pink);stroke-width:7;animation:ring 1.6s ease-out infinite}
+@keyframes ring{from{r:34px;opacity:.9}to{r:66px;opacity:0}}
+.arrow{fill:var(--gold);stroke:var(--ink);stroke-width:5;stroke-linejoin:round;animation:point .8s ease-in-out infinite alternate}
+@keyframes point{to{transform:translateY(-9px)}}
+.st .star{opacity:0;transform:scale(0);transform-box:fill-box;transform-origin:center;transition:all .5s cubic-bezier(.2,1.6,.4,1)}
+.st.done .coin{opacity:0}
+.st.done .star{opacity:1;transform:scale(1)}
+.foot{fill:#ff8fb0;opacity:.55}
+.hint{fill:none;stroke:#7c5cff;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:.1 27;opacity:0;transition:opacity .4s}
+.hint.on{opacity:.85}
+#girl{transition:transform .16s linear}
+#girl .walk{transform-box:fill-box;transform-origin:50% 100%}
+#girl.go .walk{animation:walk .3s ease-in-out infinite}
+@keyframes walk{25%{transform:rotate(-5deg) translateY(-4px)}75%{transform:rotate(5deg) translateY(-4px)}}
+#girl.bump{animation:bump .22s}
+@keyframes bump{50%{translate:var(--bx) var(--by)}}
+.pad{display:none}
+
+/* ---------- screens ---------- */
+.screen{position:fixed;inset:0;z-index:4;display:grid;justify-items:center;align-items:safe center;overflow-y:auto;padding:11vh 4vw 9vh;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.screen.show{opacity:1;visibility:visible}
+.hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.8vh;max-width:min(900px,92vw)}
+.heroGirl{height:27vh;animation:float 3.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-1.2vh)}}
+.badge{font-weight:800;font-size:clamp(14px,2.3vh,22px);padding:.8vh 2.4vh;border-radius:99px;background:#fff;color:var(--plum)}
+.title{font-family:'Lalezar',cursive;font-weight:400;line-height:1.05;font-size:clamp(52px,min(14vh,17vw),160px);color:var(--pink);
+  text-shadow:0 .5vh 0 #fff,0 1vh 0 var(--plum)}
+.how{font-weight:700;font-size:clamp(16px,2.7vh,27px);line-height:1.7}
+.go{font-family:'Lalezar',cursive;font-size:clamp(24px,4.6vh,46px);border:0;cursor:pointer;color:var(--ink);padding:1.1vh 6.5vh 1.4vh;border-radius:99px;
+  background:linear-gradient(180deg,#ffe27a,var(--gold));box-shadow:0 .9vh 0 #c98a00,0 2vh 4vh rgba(200,120,0,.25);transition:transform .12s,box-shadow .12s}
+.go:hover{transform:translateY(-.3vh)}
+.go:active{transform:translateY(.7vh);box-shadow:0 .2vh 0 #c98a00}
+
+/* ---------- question ---------- */
+#ask{z-index:6;background:rgba(90,30,70,.45);padding:7vh 3vw 8vh}
+.card{position:relative;width:min(1120px,94vw);border-radius:4vh;padding:5.4vh 4vh 4vh;background:#fffafb;box-shadow:0 0 0 .8vh var(--rose),0 3vh 6vh rgba(90,20,60,.35);
+  display:flex;flex-direction:column;align-items:center;gap:3vh}
+#ask.show .card{animation:cardIn .5s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(5vh) scale(.9)}}
+.sign{position:absolute;top:-2.9vh;right:50%;transform:translateX(50%);white-space:nowrap;padding:.8vh 2.6vh;border-radius:99px;font-weight:900;font-size:clamp(14px,2.3vh,23px);color:#fff;background:var(--plum)}
+.back{position:absolute;top:1.6vh;left:1.6vh;border:0;cursor:pointer;border-radius:99px;padding:.8vh 1.8vh;font-weight:800;font-size:clamp(12px,1.8vh,17px);color:var(--plum);background:#ffe6ed}
+.back:hover{background:#ffd3df}
+.qrow{display:flex;align-items:center;justify-content:center;gap:4vh;width:100%}
+.fig{flex:0 1 46%;min-width:0;display:grid;place-items:center;font-size:clamp(13px,2.5vh,25px)}
+.side{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3.4vh}
+.q{font-weight:900;text-align:center;line-height:1.5;font-size:clamp(20px,4.2vh,42px);text-wrap:balance}
+.fig + .side .q{font-size:clamp(19px,3.6vh,36px)}
+.eq{display:flex;direction:rtl;align-items:center;justify-content:center;flex-wrap:wrap;gap:.2em;font-family:'Lalezar',cursive;font-size:clamp(34px,8.4vh,90px);line-height:1.2}
+.eq .op{color:var(--pink)}
+.eq .blank{display:grid;place-items:center;min-width:1.25em;height:1.2em;border-radius:.25em;border:.07em dashed var(--pink);color:var(--pink);background:#fff0f4;padding-top:.1em}
+.answers{display:flex;justify-content:center;flex-wrap:wrap;gap:2.4vh;width:100%}
+.ans{position:relative;cursor:pointer;border:0;border-radius:2.6vh;min-width:min(19vh,26vw);padding:1.4vh 3vh 1.7vh;color:#fff;background:var(--c);
+  font-family:'Lalezar',cursive;font-size:clamp(34px,7.4vh,78px);line-height:1.15;box-shadow:0 .9vh 0 color-mix(in srgb,var(--c) 68%,#000);transition:transform .12s,box-shadow .12s}
+.ans.word{font-size:clamp(20px,4.2vh,44px);padding:2.2vh 3vh 2.4vh}
+.ans .eq{font-size:1em;flex-wrap:nowrap}.ans .eq .op{color:inherit}
+.ans:hover{transform:translateY(-.4vh)}
+.ans:active{transform:translateY(.6vh);box-shadow:0 .3vh 0 color-mix(in srgb,var(--c) 68%,#000)}
+.ans.wrong{animation:shake .5s;background:#d9ced6;color:#8d7f8a;box-shadow:none;pointer-events:none;text-decoration:line-through}
+.ans.right{animation:pop .6s;box-shadow:0 0 0 .7vh #fff,0 0 0 1.5vh var(--gold)}
+@keyframes shake{20%,60%{transform:translateX(-1.4vh) rotate(-3deg)}40%,80%{transform:translateX(1.4vh) rotate(3deg)}}
+@keyframes pop{40%{transform:scale(1.14)}}
+.answers.lock .ans{pointer-events:none}
+
+.toast{position:fixed;z-index:9;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;white-space:nowrap;border-radius:99px;background:#fff;
+  padding:.4vh 4vh 1vh;font-family:'Lalezar',cursive;font-size:clamp(32px,8vh,88px);transition:all .35s cubic-bezier(.2,1.4,.4,1)}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast.good{color:var(--green);box-shadow:0 0 0 .7vh var(--gold),0 2vh 5vh rgba(90,20,60,.3)}
+.toast.bad{color:var(--red);font-size:clamp(26px,6vh,64px);box-shadow:0 0 0 .7vh #ffb3bb,0 2vh 5vh rgba(90,20,60,.3)}
+
+.stars{display:flex;gap:2vh;font-size:min(9vh,13vw)}
+.stars span{opacity:.3;filter:grayscale(1);transform:scale(.6);transition:all .5s cubic-bezier(.2,1.6,.4,1)}
+.stars span.on{opacity:1;filter:none;transform:scale(1)}
+.dest{font-family:'Lalezar',cursive;font-weight:400;font-size:clamp(34px,min(9vh,10vw),100px);line-height:1.1;color:var(--pink);text-shadow:0 .4vh 0 #fff}
+.score{font-weight:900;font-size:clamp(16px,2.8vh,28px);background:#fff;padding:1vh 2.6vh;border-radius:99px}
+.teacher{position:fixed;z-index:7;left:50%;bottom:1.2vh;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-weight:800;font-size:clamp(13px,2vh,19px);color:#fff;background:var(--plum);padding:.5vh 2.2vh;border-radius:99px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+
+@media (max-aspect-ratio:3/4){
+  .topbar{flex-wrap:wrap;padding:1.2vh 3vw 0;gap:1vh 2vw}
+  .brand{display:none}
+  .topbar{justify-content:space-between}
+  .heroGirl{height:20vh}
+  .school img{height:4.4vh;min-height:32px}
+  .prog{order:3;flex:0 0 100%;gap:.8vw}
+  .dot{flex-basis:7vw;font-size:min(3vw,15px)}
+  .ibtn{min-width:34px;min-height:34px;width:34px;height:34px}
+  .icons{gap:6px}
+  #game{inset:13.5vh 2vw 6vh;flex-direction:column;gap:1.4vh}
+  .pad{display:grid;grid-template-columns:repeat(3,60px);grid-auto-rows:52px;gap:6px;direction:ltr;align-self:center;flex:none}
+  .pad button{border:0;border-radius:14px;background:#fff;color:var(--pink);font-size:24px;box-shadow:0 4px 0 var(--rose);touch-action:none}
+  .pad button:active{transform:translateY(3px);box-shadow:none}
+  .card{padding:6vh 4vw 3vh;gap:2.4vh;border-radius:3vh}
+  .qrow{flex-direction:column;gap:2.4vh}
+  .fig{width:100%;font-size:clamp(11px,3.7vw,20px)}
+  .side{width:100%;gap:2.4vh}
+  .q,.fig + .side .q{font-size:clamp(18px,5.2vw,32px)}
+  .eq{font-size:clamp(26px,9.5vw,64px)}
+  .answers{gap:1.6vh 3vw}
+  .ans{font-size:clamp(28px,9vw,60px);padding:1.2vh 4vw 1.4vh}
+  .ans.word{font-size:clamp(18px,5.4vw,34px)}
+  .score{border-radius:3vh}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="girlArt" viewBox="0 0 80 110">
+    <path d="M55 22C76 14 82 38 70 56C68 46 62 40 54 38Z" fill="#6b3a1e"/>
+    <circle cx="56" cy="24" r="5" fill="#ffc928"/>
+    <rect x="29" y="84" width="7" height="18" rx="3" fill="#f6c39c"/><rect x="43" y="84" width="7" height="18" rx="3" fill="#f6c39c"/>
+    <path d="M22 105a6 6 0 0 1 6-7h9v7ZM42 98h9a6 6 0 0 1 6 7H42Z" fill="#7c5cff"/>
+    <path d="M28 60L14 74" stroke="#f6c39c" stroke-width="7" stroke-linecap="round"/><path d="M52 60L67 50" stroke="#f6c39c" stroke-width="7" stroke-linecap="round"/>
+    <path d="M29 53H51L60 88Q40 95 20 88Z" fill="#7c5cff"/><path d="M22 81Q40 88 58 81L60 88Q40 95 20 88Z" fill="#ffc928"/>
+    <circle cx="40" cy="32" r="23" fill="#fbd0ab"/>
+    <path d="M16 33C13 8 34 3 45 7C60 8 66 22 63 34C58 27 52 22 47 17C40 24 27 25 21 25C19 28 18 31 16 33Z" fill="#7d4524"/>
+    <circle cx="31" cy="35" r="3.4" fill="#3a1c2c"/><circle cx="49" cy="35" r="3.4" fill="#3a1c2c"/><circle cx="30" cy="34" r="1.1" fill="#fff"/><circle cx="48" cy="34" r="1.1" fill="#fff"/>
+    <circle cx="25" cy="42" r="3.6" fill="#ff8fa8" opacity=".7"/><circle cx="55" cy="42" r="3.6" fill="#ff8fa8" opacity=".7"/>
+    <path d="M34 43Q40 50 46 43" stroke="#b8324f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  </symbol>
+</defs></svg>
+
+<header class="topbar">
+  <div class="school"><img src="assets/school-logo.png" alt="مدارس التربية النموذجية"></div>
+  <div class="brand">لعبة المتاهة</div>
+  <div class="prog" id="prog"></div>
+  <div class="icons">
+    <button class="ibtn" id="hintBtn" title="أرشديني إلى الطريق" aria-label="أرشديني إلى الطريق">💡</button>
+    <button class="ibtn" id="soundBtn" title="الصوت" aria-label="الصوت">🔊</button>
+    <button class="ibtn" id="fsBtn" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
+  </div>
+</header>
+
+<section class="screen show" id="start"><div class="hero">
+  <svg class="heroGirl" viewBox="0 0 80 110" aria-hidden="true"><use href="#girlArt"/></svg>
+  <div class="badge" id="badge"></div>
+  <h1 class="title">لعبة المتاهة</h1>
+  <p class="how">تحركي بالأسهم، أو المسي الطريق أمامكِ.<br>أجيبي عند كل علامة استفهام ليُفتح الطريق إلى النهاية.</p>
+  <button class="go" id="startBtn">ابدئي ◀</button>
+</div></section>
+
+<section id="game">
+  <svg id="maze" role="img" aria-label="المتاهة"></svg>
+  <div class="pad" id="pad">
+    <button data-d="up" style="grid-area:1/2" aria-label="أعلى">▲</button><button data-d="left" style="grid-area:2/1" aria-label="يسار">◀</button>
+    <button data-d="down" style="grid-area:2/2" aria-label="أسفل">▼</button><button data-d="right" style="grid-area:2/3" aria-label="يمين">▶</button>
+  </div>
+</section>
+
+<section class="screen" id="ask"><div class="card" id="card" role="dialog" aria-modal="true"></div></section>
+
+<section class="screen" id="end"><div class="hero">
+  <svg class="heroGirl" viewBox="0 0 80 110" aria-hidden="true"><use href="#girlArt"/></svg>
+  <h2 class="dest">وصلتِ إلى النهاية!</h2>
+  <div class="stars" id="stars3"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+  <p class="score" id="score"></p>
+  <button class="go" id="againBtn">العبي في متاهة جديدة</button>
+</div></section>
+
+<div class="teacher">الأستاذة: نشوى هبرة</div>
+<div class="toast" id="toast" role="status"></div>
+<canvas id="fx"></canvas>
+<audio id="sCorrect" src="assets/correct.wav" preload="auto"></audio>
+<audio id="sWrong" src="assets/wrong.wav" preload="auto"></audio>
+
+<script src="questions.js"></script>
+<script src="figures.js"></script>
+<script>
+const MQ = window.MazeQuestions, QUESTIONS = MQ.loadForGame(), N = QUESTIONS.length;
+const ANS_COLORS = ['#ff5f8f', '#7c5cff', '#1fa36a', '#f08a00'];
+const ar = MQ.toArabic, $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const U = 100;                                   // حجم الخلية داخل الرسم
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+let M, pos, prev, idx = 0, firstTry = 0, missed = false, busy = false, moving = false, playing = false, soundOn = true, held = null, face = 1;
+
+/* ---------------- sound ---------------- */
+function play(id) { if (!soundOn) return; const a = $(id); a.currentTime = 0; a.play().catch(() => {}); }
+let actx;
+function blip(f, d = .07, v = .05) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+$('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; };
+$('fsBtn').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+/* ---------------- maze ----------------
+   متاهة بلا حلقات: بين أي خليتين طريق واحد فقط،
+   فكل سؤال على طريق النهاية لا يمكن تجاوزه. */
+function carve(cols, rows) {
+  const open = Array.from({ length: cols * rows }, () => new Set()), seen = new Set([cols - 1]), stack = [cols - 1];
+  while (stack.length) {
+    const c = stack[stack.length - 1], x = c % cols, y = (c / cols) | 0;
+    const nb = Object.values(DIRS).map(([dx, dy]) => [x + dx, y + dy])
+      .filter(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && !seen.has(b * cols + a));
+    if (!nb.length) { stack.pop(); continue; }
+    const [a, b] = nb[(Math.random() * nb.length) | 0], n = b * cols + a;
+    open[c].add(n); open[n].add(c); seen.add(n); stack.push(n);
+  }
+  return open;
+}
+function route(open, from, to) {
+  const back = new Map([[from, -1]]), qu = [from];
+  for (const c of qu) { if (c === to) break; for (const n of open[c]) if (!back.has(n)) { back.set(n, c); qu.push(n); } }
+  const p = []; for (let c = to; c !== -1; c = back.get(c)) p.unshift(c);
+  return p;
+}
+function makeMaze() {
+  const box = $('game').getBoundingClientRect(), ratio = innerWidth / innerHeight < .75 ? .85 : Math.min(2.3, box.width / box.height);
+  for (let area = Math.max(32, N * 5); ; area *= 1.1) {
+    const rows = Math.max(4, Math.round(Math.sqrt(area / ratio))), cols = Math.max(4, Math.round(area / rows));
+    for (let t = 0; t < 80; t++) {
+      const open = carve(cols, rows), start = cols - 1, end = (rows - 1) * cols, path = route(open, start, end), L = path.length - 1;
+      if (L < 2 * N + 2 || L > 3.4 * N + 10) continue;
+      const stations = QUESTIONS.map((_, i) => path[Math.round((i + 1) * L / (N + 1))]);
+      return { cols, rows, open, start, end, path, stations };
+    }
+  }
+}
+const cx = c => (c % M.cols) * U + U / 2, cy = c => ((c / M.cols) | 0) * U + U / 2;
+
+function drawMaze() {
+  const { cols, rows, open } = M, W = cols * U, H = rows * U;
+  let d = '';
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const c = y * cols + x;
+    if (x < cols - 1 && !open[c].has(c + 1)) d += `M${(x + 1) * U} ${y * U}v${U}`;
+    if (y < rows - 1 && !open[c].has(c + cols)) d += `M${x * U} ${(y + 1) * U}h${U}`;
+  }
+  d += `M0 0H${W}V${H}H0Z`;
+  const star = 'M0-31L9-11L31-9L14 6L20 28L0 16L-20 28L-14 6L-31-9L-9-11Z';
+  const s = $('maze');
+  s.setAttribute('viewBox', `-16 -16 ${W + 32} ${H + 36}`);
+  s.innerHTML = `
+    <rect width="${W}" height="${H}" fill="#fff5ee"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${d}" stroke="#19704a" stroke-width="22" transform="translate(0 6)"/>
+      <path d="${d}" stroke="#38b26f" stroke-width="22"/>
+      <path d="${d}" stroke="#7fdc9a" stroke-width="7" stroke-dasharray=".1 25" transform="translate(-3 -4)"/>
+      <path d="${d}" stroke="#ff7fa6" stroke-width="10" stroke-dasharray=".1 173" stroke-dashoffset="-60"/>
+    </g>
+    <g id="feet"></g>
+    <path class="hint" id="hint"/>
+    <g class="fin" id="fin" transform="translate(${cx(M.end)} ${cy(M.end)})"><circle class="ring" r="34"/>
+      <path d="M-30 34V-26M30 34V-26" stroke="#b5743a" stroke-width="6" stroke-linecap="round"/>
+      <rect x="-37" y="-34" width="74" height="30" rx="6" fill="#e2384d"/>
+      <text y="-11" text-anchor="middle" font-family="Lalezar" font-size="24" fill="#fff">النهاية</text>
+      <path class="arrow" d="M-9-80H9V-62H20L0-41L-20-62H-9Z"/></g>
+    ${M.stations.map((c, i) => `<g class="st" data-s="${i}" transform="translate(${cx(c)} ${cy(c)})">
+      <circle class="ring" r="34"/>
+      <g class="coin"><circle class="edge" r="31" cy="3"/><circle class="base" r="31"/><circle class="rim" r="24" fill="none" stroke-width="3"/>
+        <text y="15" text-anchor="middle" font-family="Lalezar" font-size="44">؟</text></g>
+      <path class="star" d="${star}" fill="#ffc928" stroke="#e0a200" stroke-width="4" stroke-linejoin="round"/>
+      <g${c < cols ? ' transform="scale(1 -1)"' : ''}><path class="arrow" d="M-9-80H9V-62H20L0-41L-20-62H-9Z"/></g></g>`).join('')}
+    <g id="girl"><g id="face"><g class="walk"><use href="#girlArt" x="-31" y="-49" width="62" height="86"/></g></g></g>`;
+  placeGirl();
+}
+function placeGirl() {
+  $('girl').style.transform = `translate(${cx(pos)}px,${cy(pos)}px)`;
+  $('face').setAttribute('transform', `scale(${face} 1)`);
+}
+function footprint(c) {
+  $('feet').insertAdjacentHTML('beforeend', `<circle class="foot" cx="${cx(c)}" cy="${cy(c) + 16}" r="6"/>`);
+}
+
+/* ---------------- moving ---------------- */
+async function stepTo(n) {
+  const dx = n % M.cols - pos % M.cols;
+  if (dx) face = dx > 0 ? -1 : 1;
+  footprint(pos);
+  prev = pos; pos = n; placeGirl(); blip(420 + Math.random() * 60);
+  await wait(165);
+}
+function stationHere() { return idx < N && pos === M.stations[idx]; }
+const free = () => playing && !busy && !moving;
+
+async function walk(next) {                      // next(): الخلية التالية أو null
+  if (!free()) return;
+  moving = true; $('girl').classList.add('go');
+  let n;
+  while (playing && (n = next()) != null) {
+    await stepTo(n);
+    if (stationHere() || pos === M.end) break;
+  }
+  $('girl')?.classList.remove('go'); moving = false;
+  if (!playing) return;
+  if (stationHere()) { held = null; busy = true; await wait(150); openQuestion(); }
+  else if (pos === M.end) { held = null; finish(); }
+}
+function neighbour(dir) {
+  const [dx, dy] = DIRS[dir], x = pos % M.cols + dx, y = ((pos / M.cols) | 0) + dy;
+  if (x < 0 || y < 0 || x >= M.cols || y >= M.rows) return null;
+  const n = y * M.cols + x;
+  return M.open[pos].has(n) ? n : null;
+}
+function press(dir) {
+  held = dir;
+  if (!free()) return;
+  if (neighbour(dir) == null) {
+    const g = $('girl'), [dx, dy] = DIRS[dir];
+    g.style.setProperty('--bx', dx * 9 + 'px'); g.style.setProperty('--by', dy * 9 + 'px');
+    g.classList.remove('bump'); void g.getBoundingClientRect(); g.classList.add('bump'); blip(140, .12, .08);
+    return;
+  }
+  let first = true;                              // ضغطة قصيرة = خطوة واحدة على الأقل
+  walk(() => { const d = first ? dir : held; first = false; return d ? neighbour(d) : null; });
+}
+const release = dir => { if (!dir || held === dir) held = null; };
+
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const NUMS = { 1: 0, 2: 1, 3: 2, 4: 3, '١': 0, '٢': 1, '٣': 2, '٤': 3 };
+addEventListener('keydown', e => {
+  if ($('ask').classList.contains('show')) {
+    if (e.key in NUMS) { const b = document.querySelectorAll('.ans')[NUMS[e.key]]; if (b && !b.classList.contains('wrong')) choose(b); }
+    if (e.key === 'Escape') leaveQuestion();
+    return;
+  }
+  if (e.key in KEYS && playing) { e.preventDefault(); if (!e.repeat) press(KEYS[e.key]); }
+  else if (e.key === 'Enter' && !playing && !e.target.closest?.('a,button')) startGame();
+});
+addEventListener('keyup', e => { if (e.key in KEYS) release(KEYS[e.key]); });
+addEventListener('blur', () => release());
+document.querySelectorAll('#pad button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); press(b.dataset.d); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => release()));
+});
+
+// اللمس أو السحب: تمشي إلى خلية قريبة فقط، حتى تجد الطالبة الطريق بنفسها
+let target = null, dragging = false;
+function aim(e) {
+  if (!playing || busy) return;
+  const s = $('maze'), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(s.getScreenCTM().inverse());
+  const x = Math.floor(p.x / U), y = Math.floor(p.y / U);
+  if (x < 0 || y < 0 || x >= M.cols || y >= M.rows) return;
+  const c = y * M.cols + x, len = route(M.open, pos, c).length - 1;
+  if (!len) return;
+  if (len > 6) { if (e.type === 'pointerdown') { toast('اختاري مكانًا أقرب', 'bad', 700); } return; }
+  target = c;
+  walk(() => (target == null || target === pos) ? null : route(M.open, pos, target)[1]);
+}
+$('maze').addEventListener('pointerdown', e => { dragging = true; aim(e); });
+$('maze').addEventListener('pointermove', e => { if (dragging) aim(e); });
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => (dragging = false)));
+
+let hintT;
+$('hintBtn').onclick = () => {
+  if (!free()) return;
+  const p = route(M.open, pos, idx < N ? M.stations[idx] : M.end);
+  $('hint').setAttribute('d', 'M' + p.map(c => `${cx(c)} ${cy(c)}`).join('L'));
+  $('hint').classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => $('hint')?.classList.remove('on'), 2500);
+};
+
+/* ---------------- progress ---------------- */
+function progress() {
+  $('prog').innerHTML = QUESTIONS.map((_, i) => `<span class="dot ${i < idx ? 'done' : ''} ${i === idx && playing ? 'now' : ''}">${i < idx ? '⭐' : ar(i + 1)}</span>`).join('') + '<span class="dot">🏁</span>';
+  document.querySelectorAll('.st').forEach(s => { const i = +s.dataset.s; s.classList.toggle('done', i < idx); s.classList.toggle('next', i === idx); });
+  $('fin')?.classList.toggle('next', idx === N);
+  // العلامة القادمة تُرسم فوق غيرها حتى لا يختفي سهمها
+  const nx = document.querySelector('.st.next'); if (nx) $('girl').before(nx);
+}
+
+/* ---------------- question ---------------- */
+function eqHTML(expr) {
+  return (expr.match(/[٠-٩]+(?:[.٫][٠-٩]+)?|[+−×÷=<>؟،]|[^\s٠-٩+−×÷=<>؟،]+/g) || []).map(t =>
+    t === '؟' ? '<span class="blank">؟</span>' : '+−×÷=<>،'.includes(t) ? `<span class="op">${esc(t)}</span>` : `<span>${esc(t)}</span>`).join('');
+}
+const isEq = o => /[+−×÷=]/.test(o) && /[٠-٩]/.test(o);
+function openQuestion() {
+  const q = QUESTIONS[idx], fig = window.MazeFigures.html(q.fig);
+  $('card').innerHTML = `
+    <div class="sign">السؤال ${ar(idx + 1)} من ${ar(N)}</div>
+    <button class="back" id="backBtn">العودة للمتاهة</button>
+    <div class="qrow">${fig ? `<div class="fig">${fig}</div>` : ''}
+      <div class="side">
+        ${q.text ? `<div class="q">${esc(q.text)}</div>` : ''}
+        ${q.expr ? `<div class="eq">${eqHTML(q.expr)}</div>` : ''}
+        <div class="answers" id="answers">${q.options.map((o, i) => [o, i]).filter(([o]) => o.trim()).map(([o, i]) =>
+          `<button class="ans ${/^[٠-٩.٫]{1,5}$/.test(o.trim()) ? '' : 'word'}" style="--c:${ANS_COLORS[i % 4]}" data-i="${i}">${isEq(o) ? `<span class="eq">${eqHTML(o)}</span>` : esc(o)}</button>`).join('')}</div>
+      </div></div>`;
+  document.querySelectorAll('.ans').forEach(b => (b.onclick = () => choose(b)));
+  $('backBtn').onclick = leaveQuestion;
+  $('ask').scrollTop = 0;
+  $('ask').classList.add('show'); busy = true;
+}
+function leaveQuestion() {
+  if ($('answers').classList.contains('lock')) return;
+  $('ask').classList.remove('show'); target = null;
+  pos = prev; placeGirl(); busy = false;
+}
+async function choose(b) {
+  if ($('answers').classList.contains('lock')) return;
+  if (+b.dataset.i !== QUESTIONS[idx].answer) {
+    missed = true; b.classList.add('wrong'); play('sWrong'); toast('حاولي مرة أخرى 💪', 'bad'); return;
+  }
+  $('answers').classList.add('lock'); b.classList.add('right');
+  if (!missed) firstTry++;
+  play('sCorrect'); toast(['أحسنتِ! 🎉', 'رائعة! ⭐', 'ممتازة! 🌷', 'بطلة! 🏆', 'إجابة صحيحة! ✨'][idx % 5], 'good');
+  const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 80);
+  await wait(1300);
+  $('ask').classList.remove('show');
+  idx++; missed = false; target = null; progress();
+  const g = $('girl').getBoundingClientRect(); burst(g.left + g.width / 2, g.top, 25);
+  if (idx === N) toast('انطلقي إلى النهاية! 🏁', 'good', 1300);
+  busy = false;
+}
+
+let toastT;
+function toast(m, kind, ms = 1000) {
+  const t = $('toast'); t.textContent = m; t.className = 'toast ' + kind; void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* ---------------- start / end ---------------- */
+function startGame() {
+  idx = 0; firstTry = 0; missed = busy = moving = false; held = target = null; face = 1;
+  M = makeMaze(); pos = prev = M.start; playing = true;
+  document.activeElement?.blur();
+  $('start').classList.remove('show'); $('end').classList.remove('show'); $('game').classList.add('show');
+  drawMaze(); progress();
+}
+function finish() {
+  playing = false; progress();
+  $('game').classList.remove('show'); $('end').classList.add('show');
+  const stars = firstTry === N ? 3 : firstTry >= N * .7 ? 2 : 1;
+  $('score').textContent = `أجبتِ عن ${ar(firstTry)} من ${MQ.countWord(N)} من المحاولة الأولى`;
+  const ss = [...document.querySelectorAll('#stars3 span')];
+  ss.forEach(s => s.classList.remove('on'));
+  ss.slice(0, stars).forEach((s, i) => setTimeout(() => { s.classList.add('on'); play('sCorrect'); }, 500 + i * 450));
+  let k = 0; const iv = setInterval(() => { burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.15 + Math.random() * .35), 60); if (++k > 6) clearInterval(iv); }, 350);
+}
+$('startBtn').onclick = $('againBtn').onclick = startGame;
+$('badge').textContent = `${MQ.countWord(N)} في الطريق إلى النهاية`;
+
+/* ---------------- confetti ---------------- */
+const fx = $('fx'), fc = fx.getContext('2d');
+let parts = [], running = false;
+function sizeFx() { fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; }
+function burst(x, y, n) {
+  const d = devicePixelRatio, C = ['#ff5f8f', '#ffc928', '#7c5cff', '#38b26f', '#5aa9ff', '#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, v = (3 + Math.random() * 9) * d;
+    parts.push({ x: x * d, y: y * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6 * d, s: (5 + Math.random() * 7) * d, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: C[(Math.random() * C.length) | 0], life: 80 + Math.random() * 40 });
+  }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+function tick() {
+  fc.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.life-- > 0);
+  for (const p of parts) {
+    p.vx *= .985; p.vy = p.vy * .985 + .33 * devicePixelRatio; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    fc.save(); fc.globalAlpha = Math.min(1, p.life / 30); fc.translate(p.x, p.y); fc.rotate(p.r); fc.fillStyle = p.c; fc.fillRect(-p.s / 2, -p.s * .35, p.s, p.s * .7); fc.restore();
+  }
+  if (parts.length) requestAnimationFrame(tick); else running = false;
+}
+addEventListener('resize', sizeFx); sizeFx(); progress();
+</script>
+</body>
+</html>
